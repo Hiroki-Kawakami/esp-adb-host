@@ -17,17 +17,21 @@ namespace adb {
 
 namespace {
 
-// usb_host DMA-allocs per payload on device, so keep the advertised CNXN maxdata
-// modest there; the simulator (libusb) can afford the full ADB max.
+#if ADB_HAS_USB_TRANSPORT
+// usb_host DMA-allocs per payload on device, so keep the advertised CNXN
+// maxdata modest there; the simulator (libusb) can afford the full ADB max.
 #ifdef ESP_PLATFORM
 constexpr uint32_t kMaxPayloadUsb = 16 * 1024;
 #else
 constexpr uint32_t kMaxPayloadUsb = 256 * 1024;
 #endif
+#endif
 
+#if ADB_HAS_TCP_TRANSPORT
 // TCP has no per-payload DMA alloc (it streams over a socket), so advertise the
 // full ADB max on both targets — fewer A_WRTE splits help the mirror's throughput.
 constexpr uint32_t kMaxPayloadTcp = 256 * 1024;
+#endif
 
 // Big stack: the first connect generates the RSA-2048 key (mbedTLS is stack-heavy).
 constexpr uint32_t kReaderStack = 16384;
@@ -55,17 +59,21 @@ std::shared_ptr<Client> Client::launch(std::weak_ptr<ClientListener> listener,
     return c;
 }
 
+#if ADB_HAS_USB_TRANSPORT
 std::shared_ptr<Client> Client::connect_usb(std::weak_ptr<ClientListener> listener) {
     return launch(std::move(listener), [] { return open_usb_transport(); },
                   kMaxPayloadUsb);
 }
+#endif
 
+#if ADB_HAS_TCP_TRANSPORT
 std::shared_ptr<Client> Client::connect_tcp(const std::string& host, uint16_t port,
                                             std::weak_ptr<ClientListener> listener) {
     return launch(
         std::move(listener),
         [host, port] { return open_tcp_transport(host, port); }, kMaxPayloadTcp);
 }
+#endif
 
 Client::~Client() { close(); }
 

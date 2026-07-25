@@ -17,6 +17,7 @@
 #include <mutex>
 #include <string>
 
+#include "adb_config.hpp"
 #include "adb_connection_state.hpp"
 #include "adb_crypto.hpp"
 #include "adb_stream.hpp"
@@ -81,7 +82,9 @@ private:
     void send_connect();
     void handle_packet(Packet& p);
     void on_auth(Packet& p);
+#if ADB_HAS_TCP_TRANSPORT
     void on_stls(Packet& p);
+#endif
     void on_connect(Packet& p);
     void on_stream_packet(Packet& p);
 

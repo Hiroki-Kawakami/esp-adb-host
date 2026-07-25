@@ -1,7 +1,2 @@
-# ADB-over-TCP uses a TLS 1.3 client certificate and wireless pairing exports
-# key material from that session. These Mbed TLS features are off by default in
-# ESP-IDF, while the RSA/PSA primitives used by all transports are already on.
-CONFIG_MBEDTLS_X509_CREATE_C=y
-CONFIG_MBEDTLS_X509_CRT_WRITE_C=y
-CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y
-CONFIG_MBEDTLS_SSL_KEYING_MATERIAL_EXPORT=y
+# Transport-specific Mbed TLS requirements are selected by the component's
+# Kconfig. This file deliberately contains no board or network configuration.

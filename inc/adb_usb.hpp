@@ -7,6 +7,10 @@
 
 #pragma once
 
+#include "adb_config.hpp"
+
+#if ADB_HAS_USB_TRANSPORT
+
 namespace adb {
 
 // Optional hook to reset the USB host port, so a device already attached when
@@ -16,3 +20,5 @@ using UsbHostResetHook = void (*)();
 void set_usb_host_reset_hook(UsbHostResetHook hook);
 
 }  // namespace adb
+
+#endif

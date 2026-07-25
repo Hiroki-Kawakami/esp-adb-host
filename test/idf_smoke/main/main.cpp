@@ -20,12 +20,19 @@ extern "C" void app_main()
         return;
     }
 
+#if ADB_HAS_USB_TRANSPORT
     auto usb = adb::Client::connect_usb({});
+#endif
+
+#if ADB_HAS_TCP_TRANSPORT
     auto tcp = adb::Client::connect_tcp("ADB_TEST_HOST", 1, {});
     auto pairing = adb::pair_tcp("ADB_TEST_HOST", 1, "PAIR_CODE");
-    adb::set_usb_host_reset_hook(nullptr);
-
-    usb->close();
     tcp->close();
     (void) pairing;
+#endif
+
+#if ADB_HAS_USB_TRANSPORT
+    adb::set_usb_host_reset_hook(nullptr);
+    usb->close();
+#endif
 }

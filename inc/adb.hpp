@@ -12,11 +12,18 @@
 
 #pragma once
 
+#include "adb_config.hpp"
 #include "adb_client.hpp"
 #include "adb_connection_state.hpp"
 #include "adb_error.hpp"
-#include "adb_pairing.hpp"
 #include "adb_raw_stream.hpp"
 #include "adb_shell.hpp"
 #include "adb_sync.hpp"
+
+#if ADB_HAS_TCP_TRANSPORT
+#include "adb_pairing.hpp"
+#endif
+
+#if ADB_HAS_USB_TRANSPORT
 #include "adb_usb.hpp"
+#endif

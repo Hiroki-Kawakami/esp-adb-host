@@ -8,7 +8,9 @@
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
 #include <mbedtls/pk.h>
+#if ADB_HAS_TCP_TRANSPORT
 #include <mbedtls/x509_crt.h>
+#endif
 
 #include <cstring>
 
@@ -246,6 +248,7 @@ bool RsaKey::android_public_key(std::string& out, const char* comment) const {
     return true;
 }
 
+#if ADB_HAS_TCP_TRANSPORT
 bool RsaKey::self_signed_cert_der(std::vector<uint8_t>& out) const {
     constexpr char kName[] = "CN=esp-adb-host";
     mbedtls_x509write_cert crt;
@@ -282,5 +285,6 @@ bool RsaKey::self_signed_cert_der(std::vector<uint8_t>& out) const {
     mbedtls_x509write_crt_free(&crt);
     return ok;
 }
+#endif
 
 }  // namespace adb

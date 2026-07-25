@@ -5,9 +5,9 @@
  * Client — one connected device, and the factory for ADB sessions / one-shots.
  *
  * The app-facing entry point of the `adb` component. Owns the whole connection
- * lifecycle (RSA identity, USB transport, the reader task that runs the CNXN +
- * AUTH handshake and the packet read loop) on top of the private protocol
- * engine.
+ * lifecycle (RSA identity, selected transport, the reader task that runs the
+ * CNXN + AUTH handshake and the packet read loop) on top of the private
+ * protocol engine.
  *
  * Threading: all callbacks fire on the internal reader thread; marshalling to
  * the UI/LVGL thread is the app's job. Methods are callable from any thread.
@@ -23,6 +23,7 @@
 #include <mutex>
 #include <string>
 
+#include "adb_config.hpp"
 #include "adb_connection_state.hpp"
 #include "adb_error.hpp"       // adb::Error
 #include "adb_raw_stream.hpp"  // adb::Stream, adb::StreamListener
@@ -49,18 +50,22 @@ public:
 
 class Client {
 public:
+#if ADB_HAS_USB_TRANSPORT
     // Asynchronously connect to the first USB Android device: load/create the RSA
     // identity, open the transport, run CNXN + AUTH on an internal reader task.
     // Returns immediately; progress arrives via ClientListener::on_state.
     // The listener is held weakly: the app owns its lifetime (drop the listener's
     // shared_ptr to detach — no callback fires after the weak ref expires).
     static std::shared_ptr<Client> connect_usb(std::weak_ptr<ClientListener> listener);
+#endif
 
-    // Same as connect_usb, but over ADB-over-TCP to host:port (a device already
-    // listening via `adb tcpip` / wireless debugging). The RSA identity is the same
-    // NVS key, so a device already authorized over USB connects with no prompt.
+#if ADB_HAS_TCP_TRANSPORT
+    // Asynchronously connect over ADB-over-TCP to host:port (a device already
+    // listening via `adb tcpip` / wireless debugging). The persisted RSA
+    // identity is shared with USB when that transport is enabled.
     static std::shared_ptr<Client> connect_tcp(const std::string& host, uint16_t port,
                                                std::weak_ptr<ClientListener> listener);
+#endif
 
     ~Client();
 
@@ -111,8 +116,8 @@ public:
     void close();
 
 private:
-    // The transport to open is a thunk (USB vs TCP), resolved on the reader thread
-    // so an enumeration/connect can be aborted cheaply by a concurrent close().
+    // The transport to open is a thunk, resolved on the reader thread so an
+    // enumeration/connect can be aborted cheaply by a concurrent close().
     using TransportFactory = std::function<std::unique_ptr<Transport>()>;
     Client(std::weak_ptr<ClientListener> listener, TransportFactory open_transport,
            uint32_t max_payload);
@@ -123,7 +128,7 @@ private:
     void run();                       // the reader task body
     void set_state(ConnectionState s);  // dedupe + notify the listener
 
-    // Held weakly; lock()ed before each on_state dispatch (see connect_usb).
+    // Held weakly; lock()ed before each on_state dispatch.
     std::weak_ptr<ClientListener> listener_;
     TransportFactory open_transport_;       // opens the USB or TCP transport
     uint32_t advertised_max_payload_;       // our CNXN.arg1 (transport-dependent)

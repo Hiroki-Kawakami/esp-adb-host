@@ -14,6 +14,7 @@
 #include <cstring>
 
 #include "adb_transport.hpp"
+#include "adb_usb.hpp"
 
 namespace adb {
 

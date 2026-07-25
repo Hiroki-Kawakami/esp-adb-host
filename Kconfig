@@ -1,0 +1,36 @@
+menu "ADB host"
+
+    choice ADB_TRANSPORT
+        prompt "Transport"
+        default ADB_TRANSPORT_USB_TCP if SOC_USB_OTG_SUPPORTED
+        default ADB_TRANSPORT_TCP_ONLY
+        help
+            Select which ADB transports are compiled into the firmware.
+            Targets without a USB OTG host controller are fixed to TCP only.
+
+        config ADB_TRANSPORT_USB_ONLY
+            bool "USB only"
+            depends on SOC_USB_OTG_SUPPORTED
+
+        config ADB_TRANSPORT_TCP_ONLY
+            bool "TCP only"
+
+        config ADB_TRANSPORT_USB_TCP
+            bool "USB + TCP"
+            depends on SOC_USB_OTG_SUPPORTED
+    endchoice
+
+    config ADB_USB_TRANSPORT_ENABLED
+        bool
+        default y if ADB_TRANSPORT_USB_ONLY || ADB_TRANSPORT_USB_TCP
+
+    config ADB_TCP_TRANSPORT_ENABLED
+        bool
+        default y if ADB_TRANSPORT_TCP_ONLY || ADB_TRANSPORT_USB_TCP
+        select MBEDTLS_TLS_ENABLED
+        select MBEDTLS_X509_CREATE_C
+        select MBEDTLS_X509_CRT_WRITE_C
+        select MBEDTLS_SSL_PROTO_TLS1_3
+        select MBEDTLS_SSL_KEYING_MATERIAL_EXPORT
+
+endmenu

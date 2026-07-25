@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include "adb_config.hpp"
+
 namespace adb {
 
 // RSA-2048 key used to authenticate to a device. Non-copyable (owns mbedTLS
@@ -50,11 +52,13 @@ public:
     bool android_public_key(std::string& out,
                             const char* comment = "esp-adb-host") const;
 
-    // Self-signed X.509 certificate (DER) wrapping this key, for ADB STARTTLS and
-    // six-digit pairing. adbd matches the client cert by its public-key
-    // fingerprint, so the subject and validity window are fixed (the device has
-    // no RTC to date a cert).
+#if ADB_HAS_TCP_TRANSPORT
+    // Self-signed X.509 certificate (DER) wrapping this key, for ADB STARTTLS
+    // and six-digit pairing. adbd matches the client cert by its public-key
+    // fingerprint, so the subject and validity window are fixed (the device
+    // has no RTC to date a cert).
     bool self_signed_cert_der(std::vector<uint8_t>& out) const;
+#endif
 
 private:
     struct Impl;

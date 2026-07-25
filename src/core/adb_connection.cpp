@@ -103,7 +103,9 @@ void AdbConnection::handle_packet(Packet& p) {
     switch (p.header.command) {
         case A_CNXN: on_connect(p); break;
         case A_AUTH: on_auth(p); break;
+#if ADB_HAS_TCP_TRANSPORT
         case A_STLS: on_stls(p); break;
+#endif
         case A_OPEN:
         case A_OKAY:
         case A_WRTE:
@@ -116,6 +118,7 @@ void AdbConnection::handle_packet(Packet& p) {
     }
 }
 
+#if ADB_HAS_TCP_TRANSPORT
 void AdbConnection::on_stls(Packet& /*p*/) {
     // Android 11+ wireless debugging: the device asks us to start TLS before any
     // banner exchange. Reply A_STLS over the plaintext socket, then upgrade the
@@ -131,6 +134,7 @@ void AdbConnection::on_stls(Packet& /*p*/) {
     }
     ESP_LOGI(TAG, "TLS established; awaiting CNXN");
 }
+#endif
 
 void AdbConnection::on_auth(Packet& p) {
     if (p.header.arg0 != ADB_AUTH_TOKEN) {

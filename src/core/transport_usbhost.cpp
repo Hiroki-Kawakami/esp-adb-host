@@ -24,6 +24,7 @@
 #include "esp_log.h"
 
 #include "adb_transport.hpp"
+#include "adb_usb.hpp"
 
 namespace adb {
 

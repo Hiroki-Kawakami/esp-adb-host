@@ -20,6 +20,24 @@ threading boundary. Core tests still compile the private sources directly with
 `inc/` is public. Concrete key, packet, connection, stream-multiplexer, and
 transport types stay under `src/core/include/`.
 
+## Transport configuration
+
+The ESP-IDF component exposes an `ADB host > Transport` Kconfig choice:
+
+- `USB only`
+- `TCP only`
+- `USB + TCP`
+
+Targets with a USB OTG host controller default to `USB + TCP` and may opt out
+of either transport. Targets without one, including ESP32, expose only
+`TCP only`. The public feature macros `ADB_HAS_USB_TRANSPORT` and
+`ADB_HAS_TCP_TRANSPORT` are `1` when the corresponding APIs are available.
+
+Disabled transport implementations are removed from the component's source
+list. In particular, a USB-only firmware does not compile the socket, TLS,
+pairing, or SPAKE2 sources, while a TCP-only firmware does not compile the USB
+host transport or resolve the managed USB component.
+
 ## Docs layout
 
 This README is the **front door**: the overview and the cross-cutting rules
@@ -179,20 +197,18 @@ nix develop .#idf -c idf.py --version
 nix develop .#idf -c test/idf_smoke/run.sh
 ```
 
-The smoke runner builds a minimal application for ESP32-S3 and ESP32-P4 by
-default. Each target gets an isolated project, `sdkconfig`, managed-component
-directory, dependency lock, and build directory below `test/build/idf/`. Pass
-targets explicitly to select a subset:
+The default smoke matrix builds ESP32 in its forced TCP-only configuration,
+all three transport selections on ESP32-S3, and the default USB+TCP selection
+on ESP32-P4. Each case gets an isolated project, `sdkconfig`,
+managed-component directory, dependency lock, and build directory below
+`test/build/idf/`. Pass `target[:transport]` cases explicitly to select a
+subset:
 
 ```sh
-nix develop .#idf -c test/idf_smoke/run.sh esp32s3
+nix develop .#idf -c test/idf_smoke/run.sh esp32 esp32s3:usb esp32s3:tcp
 ```
 
-The smoke project's checked-in `sdkconfig.defaults` enables the Mbed TLS
-features required by the component's TCP path: TLS 1.3, client-certificate
-creation, and TLS key-material export. It contains no board, network, or
-credential settings.
-
-ESP32 is intentionally not part of the default matrix yet: the current
-component unconditionally requires the USB Host library. Add it to the matrix
-when the TCP-only transport configuration is implemented.
+The runner also checks `compile_commands.json`: USB-only must exclude SPAKE2,
+and TCP-only must exclude the USB host source. Required Mbed TLS features are
+selected automatically when TCP is enabled. The smoke configuration contains
+no board, network, or credential settings.
