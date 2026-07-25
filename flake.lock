@@ -1,7 +1,16 @@
 {
   "nodes": {
-    "esp-devkit-src": {
-      "flake": false,
+    "esp-devkit": {
+      "inputs": {
+        "esp-idf-beta-src": "esp-idf-beta-src",
+        "esp-idf-src": "esp-idf-src",
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
       "locked": {
         "lastModified": 1784466541,
         "narHash": "sha256-zG+QHq1JKjIYkfCr85f66nWqN4aIOy9T9YqLog7aZLY=",
@@ -14,6 +23,44 @@
         "owner": "Hiroki-Kawakami",
         "repo": "esp-devkit",
         "type": "github"
+      }
+    },
+    "esp-idf-beta-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1782270947,
+        "narHash": "sha256-9sekwCKcwq4OsuuU0uvxwyGZEMihH1/FpCwQgewDgQY=",
+        "ref": "refs/tags/v6.1-beta1",
+        "rev": "b1d13e9fe441c4f75e240c98a26fd631b7b3232f",
+        "revCount": 52930,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/espressif/esp-idf"
+      },
+      "original": {
+        "ref": "refs/tags/v6.1-beta1",
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/espressif/esp-idf"
+      }
+    },
+    "esp-idf-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1781850517,
+        "narHash": "sha256-dVdJ+aUjMJyWoz+wOwA0R6XH3JRq0VBpC1sAH/aLECs=",
+        "ref": "refs/tags/v6.0.2",
+        "rev": "7101770dc6db2667b3c477cc31365dd1acd6db4e",
+        "revCount": 50774,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/espressif/esp-idf"
+      },
+      "original": {
+        "ref": "refs/tags/v6.0.2",
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/espressif/esp-idf"
       }
     },
     "flake-utils": {
@@ -52,7 +99,7 @@
     },
     "root": {
       "inputs": {
-        "esp-devkit-src": "esp-devkit-src",
+        "esp-devkit": "esp-devkit",
         "flake-utils": "flake-utils",
         "nixpkgs": "nixpkgs"
       }

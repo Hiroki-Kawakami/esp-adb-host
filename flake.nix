@@ -4,13 +4,14 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
     flake-utils.url = "github:numtide/flake-utils";
-    esp-devkit-src = {
+    esp-devkit = {
       url = "github:Hiroki-Kawakami/esp-devkit";
-      flake = false;
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
     };
   };
 
-  outputs = { self, nixpkgs, flake-utils, esp-devkit-src }:
+  outputs = { self, nixpkgs, flake-utils, esp-devkit }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
@@ -25,14 +26,15 @@
             pkgs.android-tools
           ];
 
-          # esp-devkit is a source-only, host-test dependency. It is not part of
+          # idf_compat is a source-only host-test dependency. It is not part of
           # the ESP-IDF component dependency graph.
-          ADB_IDF_COMPAT_DIR = "${esp-devkit-src}/idf_compat";
+          ADB_IDF_COMPAT_DIR = "${esp-devkit.outPath}/idf_compat";
         };
       in {
         devShells = {
           default = hostTestShell;
           host-test = hostTestShell;
+          idf = esp-devkit.devShells.${system}.default;
         };
       });
 }

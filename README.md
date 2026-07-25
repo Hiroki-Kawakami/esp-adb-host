@@ -166,3 +166,33 @@ nix develop -c env \
 ```
 
 Build artifacts go to `test/build/` (gitignored).
+
+## ESP-IDF build smoke test
+
+The host-test shell above does not contain a device cross-toolchain. The
+repository also re-exports the ESP-IDF v6.0 environment pinned by `esp-devkit`;
+it includes `idf.py`, the Xtensa/RISC-V toolchains, and the IDF Component
+Manager:
+
+```sh
+nix develop .#idf -c idf.py --version
+nix develop .#idf -c test/idf_smoke/run.sh
+```
+
+The smoke runner builds a minimal application for ESP32-S3 and ESP32-P4 by
+default. Each target gets an isolated project, `sdkconfig`, managed-component
+directory, dependency lock, and build directory below `test/build/idf/`. Pass
+targets explicitly to select a subset:
+
+```sh
+nix develop .#idf -c test/idf_smoke/run.sh esp32s3
+```
+
+The smoke project's checked-in `sdkconfig.defaults` enables the Mbed TLS
+features required by the component's TCP path: TLS 1.3, client-certificate
+creation, and TLS key-material export. It contains no board, network, or
+credential settings.
+
+ESP32 is intentionally not part of the default matrix yet: the current
+component unconditionally requires the USB Host library. Add it to the matrix
+when the TCP-only transport configuration is implemented.
