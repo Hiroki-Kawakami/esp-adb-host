@@ -1,2 +1,135 @@
 # esp-adb-host
-ADB host client for ESP-IDF
+
+`adb` is the single ESP-IDF component for the host side of ADB. Its public
+object API owns the connection lifecycle (persisted RSA identity, USB/TCP
+transport, reader task) and exposes `Client`, `Stream`, `Shell`, `Sync`,
+pairing, and one-shot operations. The wire protocol engine remains
+thread-model-agnostic, but is a private module under `src/core/`, not a second
+component or public API.
+
+```
+esp-adb-host/
+  ├── inc/                 public API — Client / Stream / Shell / Sync / pairing
+  └── src/core/            private protocol, crypto, identity, transports
+```
+
+The component boundary follows the distribution/API boundary, not the internal
+threading boundary. Core tests still compile the private sources directly with
+`std::thread`; the public layer uses FreeRTOS (`xTaskCreate`) on both targets
+(the real kernel on device, pthread-backed compat in the simulator). Only
+`inc/` is public. Concrete key, packet, connection, stream-multiplexer, and
+transport types stay under `src/core/include/`.
+
+## Docs layout
+
+This README is the **front door**: the overview and the cross-cutting rules
+every API obeys. Per-surface detail lives in `docs/`, one file per API surface:
+
+| Surface | Detail |
+|---|---|
+| `Client` — connect + lifecycle, the factory | [`docs/client.md`](docs/client.md) |
+| `exec` — one-shot | [`docs/one-shots.md`](docs/one-shots.md) |
+| `Shell` — interactive shell session | [`docs/shell.md`](docs/shell.md) |
+| `Sync` — filesystem session | [`docs/sync.md`](docs/sync.md) |
+| `Stream` — generic raw service stream | [`docs/streams.md`](docs/streams.md) |
+
+When you implement a surface, write its `docs/*.md` **before** the code and link
+it here.
+
+## Cross-cutting rules
+
+These hold for **every** API in this component — the per-surface docs reference
+them rather than restating them.
+
+### Threading
+
+- **All callbacks fire on the ADB reader thread**, never on the application's UI
+  thread. Marshalling to the UI thread is the **application's** responsibility.
+  The library never touches any UI framework.
+- **Methods are non-blocking and callable from any thread** (notably the UI
+  thread). `Shell::write()` enqueues to the reader thread and returns immediately
+  with an `Error` — it never blocks the caller on ADB flow control. (The blocking
+  primitive still exists in the private engine's `AdbStream::write()`.)
+
+### The `self` first argument
+
+Every **session** callback takes the originating object as its first argument
+(`Client*`, `Shell*`, `Sync*`). This lets a single listener instance serve
+multiple objects — e.g. one screen handling several `Shell`s on one device, or
+(future) several `Client`s for multiple devices. **One-shot** callbacks are
+`std::function`s instead: the closure captures whatever context it needs, so no
+`self` or correlation tag is required.
+
+### Callback style by archetype
+
+| Archetype | Examples | Callback style | `self` arg |
+|---|---|---|---|
+| **Session** (long-lived, interactive) | `Shell`, `Sync` | abstract-class listener (subclass it) | yes |
+| **One-shot** (request → single result) | `exec`, each `Sync` op | `std::function` completion | no (closure) |
+
+Rationale: a session has several callbacks (data/close) and persistent identity,
+so an interface + `self` is natural; a one-shot has exactly one callback, so a
+lambda is far more ergonomic and the closure is the correlation mechanism.
+Filesystem fits both: the `sync:` stream is itself a **session**, but its
+per-request *methods* are one-shot style.
+
+### Lifetime
+
+- Session objects are owned via `std::shared_ptr`, returned by the factory. The
+  reader thread holds a strong ref while delivering a callback, so the object
+  never dies mid-callback.
+- The library holds the **listener** (the app object implementing the interface)
+  as a `std::weak_ptr` and `lock()`s it before each dispatch. The app owns the
+  listener's lifetime via a `std::shared_ptr`. Contract: call `obj->close()` to
+  stop I/O; **dropping the listener's `shared_ptr` is enough to detach** — once
+  the weak ref expires, no further callback references it. There is no `detach()`:
+  the `lock()` skips the callback racelessly if the listener is gone, so the app
+  only does its usual UI marshalling and never threads lifetime bookkeeping
+  through the library. (Hand the listener in as a `shared_ptr`/`weak_ptr`; e.g. a
+  screen passes a `shared_ptr` aliasing `shared_from_this()`.)
+- **Every terminal callback fires exactly once** *if the listener is still alive*.
+  `on_*_close` (sessions) and the one-shot completion `std::function` each run at
+  most once — on success, on failure, or with `Error::Cancelled` when
+  `Client::close()` tears things down. (A session's `on_*_close` is delivered
+  through the weak listener, so it is skipped if the listener was already dropped;
+  one-shot completions own their captures and always fire.)
+
+### Errors — `adb::Error`
+
+```cpp
+enum class Error {
+  Ok = 0,
+  NotConnected,   // not Online yet, or already closed
+  StreamClosed,   // operation on a stream the peer/we already closed
+  QueueFull,      // non-blocking write backpressure limit hit
+  Timeout,
+  Rejected,       // the service refused to open
+  Protocol,       // malformed packet / unexpected response
+  Transport,      // USB / transfer-level error
+  Cancelled,      // in-flight op aborted by Client::close()
+};
+const char* to_string(Error);
+```
+
+Synchronous methods return `Error`; async completions take it as the first
+payload. Backpressure: `Shell::write()` returns `Error::QueueFull` once unsent
+bytes exceed the per-stream cap (initial cap ≈ 64 KB; see implementation).
+
+## Running the host tests
+
+`test/` has both public-API and private-core host tests. The same runner builds
+the selected test with the idf_compat shims when needed:
+
+```sh
+nix develop -c test/run.sh                 # TEST=test_client (default)
+TEST=test_shell nix develop -c test/run.sh
+TEST=test_sync  nix develop -c test/run.sh
+TEST=core/test_crypto nix develop -c test/run.sh
+TEST=core/test_connect nix develop -c test/run.sh
+nix develop -c env BUILD_ONLY=1 test/run.sh
+```
+
+Build artifacts go to `test/build/` (gitignored). The phone must be authorized
+(run `test_client` once and tap "Allow USB debugging?") for public tests and
+core connection tests; pure crypto/protocol tests need no phone. The runner
+runs `adb kill-server` before libusb tests so it can claim the interface.

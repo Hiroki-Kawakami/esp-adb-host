@@ -1,0 +1,5 @@
+build
+.cache
+.deps
+.direnv
+.DS_Store
