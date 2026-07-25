@@ -9,7 +9,7 @@
  *
  * Build & run with the test runner (builds everything, runs `adb kill-server`,
  * launches the test):
- *   TEST=core/test_shell nix develop -c components/adb/test/run.sh
+ *   TEST=core/test_shell nix develop -c test/run.sh
  * (See test/run.sh for the underlying g++/gcc command if you need it by hand.)
  */
 
@@ -53,7 +53,7 @@ int main() {
 
     const char* services[] = {
         "shell:getprop ro.product.model",
-        "shell:echo hello from tab5",
+        "shell:echo hello from adb host",
         "shell:id",
     };
     int failures = 0;

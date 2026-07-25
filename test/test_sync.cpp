@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Hiroki Kawakami
  *
  * Headless test for adb::Sync (run on the desktop against a real Android
- * device). Exercises slice 5, the Tab5->Android direction: connect_usb() ->
+ * device). Exercises slice 5, the host->Android direction: connect_usb() ->
  * open_sync() -> push() a small in-memory buffer to /data/local/tmp -> stat()
  * it back and check it exists with the right size -> close() -> on_sync_close.
  * The reader + worker tasks run on the pthread-backed FreeRTOS compat, so this
@@ -13,7 +13,7 @@
  *
  * Build & run with the test runner (builds everything, runs `adb kill-server`,
  * launches the test):
- *   TEST=test_sync nix develop -c components/adb/test/run.sh
+ *   TEST=test_sync nix develop -c test/run.sh
  * (See test/run.sh for the underlying g++/gcc command if you need it by hand.)
  */
 
@@ -81,9 +81,9 @@ int main() {
         return 1;
     }
 
-    // The payload to push (Tab5 -> Android), served from memory.
-    const std::string remote = "/data/local/tmp/tab5_sync_test.txt";
-    std::string payload = "hello from tab5 sync\n";
+    // The payload to push (host -> Android), served from memory.
+    const std::string remote = "/data/local/tmp/adb_host_sync_test.txt";
+    std::string payload = "hello from adb host sync\n";
     payload.append(5000, 'x');  // span multiple DATA chunks on a 16 KiB link
     payload += "\nEND\n";
 
@@ -142,7 +142,7 @@ int main() {
     }
     bool listed = list_done && list_err.load() == adb::Error::Ok && list_count > 0;
 
-    // Pull the pushed file back (Android -> Tab5) and check the round trip.
+    // Pull the pushed file back (Android -> host) and check the round trip.
     std::atomic<bool> pull_done{false};
     std::atomic<adb::Error> pull_err{adb::Error::Ok};
     std::string pulled;
@@ -167,7 +167,7 @@ int main() {
     std::atomic<bool> miss_done{false};
     std::atomic<adb::Error> miss_err{adb::Error::Ok};
     sync->pull(
-        "/data/local/tmp/tab5_sync_test_does_not_exist",
+        "/data/local/tmp/adb_host_sync_test_does_not_exist",
         [&](const uint8_t*, size_t) { return true; },
         [&](adb::Error err) {
             miss_err = err;

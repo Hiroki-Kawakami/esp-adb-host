@@ -13,19 +13,19 @@
 #include <string>
 
 int main() {
-    const char* target = std::getenv("TAB5ADB_PAIR_TARGET");
-    const char* code = std::getenv("TAB5ADB_PAIR_CODE");
+    const char* target = std::getenv("ADB_PAIR_TARGET");
+    const char* code = std::getenv("ADB_PAIR_CODE");
     if (!target || !*target || !code || !*code) {
         std::printf(
-            "SKIP: set TAB5ADB_PAIR_TARGET=host:port and "
-            "TAB5ADB_PAIR_CODE to run this test\n");
+            "SKIP: set ADB_PAIR_TARGET=host:port and "
+            "ADB_PAIR_CODE to run this test\n");
         return 0;
     }
 
     std::string address = target;
     size_t colon = address.rfind(':');
     if (colon == std::string::npos) {
-        std::printf("FAIL: TAB5ADB_PAIR_TARGET must be host:port\n");
+        std::printf("FAIL: ADB_PAIR_TARGET must be host:port\n");
         return 1;
     }
     std::string host = address.substr(0, colon);
@@ -36,7 +36,7 @@ int main() {
         return 1;
     }
 
-    nvs_flash_sim_set_path("/tmp/tab5adb_pair_test_nvs.json");
+    nvs_flash_sim_set_path("/tmp/adb_pair_test_nvs.json");
     auto key = adb::load_or_create_key();
     if (!key) {
         std::printf("FAIL: could not load/create RSA key\n");

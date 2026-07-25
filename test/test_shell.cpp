@@ -12,7 +12,7 @@
  *
  * Build & run with the test runner (builds everything, runs `adb kill-server`,
  * launches the test):
- *   TEST=test_shell nix develop -c components/adb/test/run.sh
+ *   TEST=test_shell nix develop -c test/run.sh
  * (See test/run.sh for the underlying g++/gcc command if you need it by hand.)
  */
 
@@ -92,7 +92,7 @@ int main() {
         std::printf("FAIL: open_shell returned nullptr\n");
         return 1;
     }
-    shell->write("echo hello from tab5\n");
+    shell->write("echo hello from adb host\n");
     shell->write("id\n");
     shell->write("exit\n");  // ends the PTY shell -> device closes the stream
 
@@ -104,7 +104,7 @@ int main() {
     std::string out = listener->output();
     std::printf("\n--- shell output ---\n%s--------------------\n", out.c_str());
 
-    bool got_output = out.find("hello from tab5") != std::string::npos;
+    bool got_output = out.find("hello from adb host") != std::string::npos;
     bool one_close = listener->closes() == 1;
 
     shell.reset();   // drop the shell; the weak listener ref expires with it

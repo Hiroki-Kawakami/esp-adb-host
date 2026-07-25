@@ -11,7 +11,7 @@
  *
  * Build & run with the test runner (builds everything, runs `adb kill-server`,
  * launches the test). TEST selects which test/<TEST>.cpp to run:
- *   nix develop -c components/adb/test/run.sh              # this test (default)
+ *   TEST=test_client nix develop -c test/run.sh
  * (See test/run.sh for the underlying g++/gcc command if you need it by hand.)
  */
 

@@ -7,12 +7,12 @@
  * debugging). Opens the TCP transport, loads/creates the RSA identity, runs CNXN +
  * AUTH, then a `shell:` round-trip.
  *
- * The target host:port comes from the TAB5ADB_TCP_TARGET env var so no IP/port is
+ * The target host:port comes from the ADB_TCP_TARGET env var so no IP/port is
  * committed (it varies per device/session). On first run with this test's fresh
  * key the phone shows "Allow wireless debugging?" — tap Allow.
  *
- *   TAB5ADB_TCP_TARGET=192.168.x.y:zzzzz \
- *     TEST=core/test_connect_tcp nix develop -c components/adb/test/run.sh
+ *   ADB_TCP_TARGET=HOST:PORT \
+ *     TEST=core/test_connect_tcp nix develop -c test/run.sh
  */
 
 #include "adb_core.hpp"
@@ -27,15 +27,15 @@
 #include <thread>
 
 int main() {
-    const char* target = std::getenv("TAB5ADB_TCP_TARGET");
+    const char* target = std::getenv("ADB_TCP_TARGET");
     if (!target || !*target) {
-        std::printf("SKIP: set TAB5ADB_TCP_TARGET=host:port to run this test\n");
+        std::printf("SKIP: set ADB_TCP_TARGET=host:port to run this test\n");
         return 0;
     }
     std::string t = target;
     size_t colon = t.rfind(':');
     if (colon == std::string::npos) {
-        std::printf("FAIL: TAB5ADB_TCP_TARGET must be host:port\n");
+        std::printf("FAIL: ADB_TCP_TARGET must be host:port\n");
         return 1;
     }
     std::string host = t.substr(0, colon);
@@ -81,9 +81,9 @@ int main() {
     }
     if (conn.state() == adb::ConnectionState::Online) {
         std::string out;
-        if (conn.run_service("shell:echo tab5adb-tcp-ok", out)) {
+        if (conn.run_service("shell:echo adb-tcp-ok", out)) {
             std::printf("    shell echo -> %s", out.c_str());
-            ok = out.find("tab5adb-tcp-ok") != std::string::npos;
+            ok = out.find("adb-tcp-ok") != std::string::npos;
         }
     }
 

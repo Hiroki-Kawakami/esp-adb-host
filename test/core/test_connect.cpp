@@ -9,7 +9,7 @@
  *
  * Build & run with the test runner (builds everything, runs `adb kill-server`,
  * launches the test):
- *   TEST=core/test_connect nix develop -c components/adb/test/run.sh
+ *   TEST=core/test_connect nix develop -c test/run.sh
  * (See test/run.sh for the underlying g++/gcc command if you need it by hand.)
  */
 

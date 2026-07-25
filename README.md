@@ -117,19 +117,52 @@ bytes exceed the per-stream cap (initial cap ≈ 64 KB; see implementation).
 
 ## Running the host tests
 
-`test/` has both public-API and private-core host tests. The same runner builds
-the selected test with the idf_compat shims when needed:
+`test/` has both offline unit tests and device-backed integration tests. The
+default command runs the unit suite and does not require a phone:
 
 ```sh
-nix develop -c test/run.sh                 # TEST=test_client (default)
-TEST=test_shell nix develop -c test/run.sh
-TEST=test_sync  nix develop -c test/run.sh
+nix develop -c test/run.sh
 TEST=core/test_crypto nix develop -c test/run.sh
-TEST=core/test_connect nix develop -c test/run.sh
-nix develop -c env BUILD_ONLY=1 test/run.sh
 ```
 
-Build artifacts go to `test/build/` (gitignored). The phone must be authorized
-(run `test_client` once and tap "Allow USB debugging?") for public tests and
-core connection tests; pure crypto/protocol tests need no phone. The runner
-runs `adb kill-server` before libusb tests so it can claim the interface.
+Full-stack tests use the NVS/FreeRTOS host shims from `esp-devkit/idf_compat`.
+`esp-devkit` is a source-only input of the Nix host-test shell: it is fetched
+and pinned for host development only, and is not an ESP-IDF component
+dependency. Build a full-stack test without running it as follows:
+
+```sh
+nix develop -c env BUILD_ONLY=1 TEST=test_client test/run.sh
+```
+
+The integration tests below require a connected and authorized Android device:
+
+```sh
+TEST=test_client nix develop -c test/run.sh
+TEST=test_shell nix develop -c test/run.sh
+TEST=test_sync nix develop -c test/run.sh
+TEST=core/test_connect nix develop -c test/run.sh
+```
+
+Run `test_client` once and tap "Allow USB debugging?" to authorize the generated
+key. The runner stops the desktop ADB server before libusb tests so it can claim
+the USB interface. TCP tests take their device-specific values only from
+environment variables:
+
+```sh
+ADB_TCP_TARGET=HOST:PORT \
+  TEST=core/test_connect_tcp nix develop -c test/run.sh
+ADB_PAIR_TARGET=HOST:PORT ADB_PAIR_CODE=PAIRING_CODE \
+  TEST=core/test_pair_tcp nix develop -c test/run.sh
+```
+
+To test against a local `esp-devkit` checkout, override the source supplied by
+the Nix shell through the environment. Replace the placeholder locally; do not
+commit the resulting path:
+
+```sh
+nix develop -c env \
+  ADB_IDF_COMPAT_DIR=/path/to/esp-devkit/idf_compat \
+  BUILD_ONLY=1 TEST=test_client test/run.sh
+```
+
+Build artifacts go to `test/build/` (gitignored).
