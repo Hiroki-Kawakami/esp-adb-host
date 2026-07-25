@@ -7,9 +7,9 @@
  * Shell knows `shell:` PTY semantics and Sync knows the `sync:` sub-protocol,
  * a Stream just opens an arbitrary service (the caller passes the service
  * string) and exposes bidirectional bytes. Higher layers — including
- * app-specific ones in *other* components (e.g. agent_link, which speaks the
- * tab5adb-agent wire protocol) — build on this without depending on
- * private protocol types, keeping the dependency arrow pointing at `adb`.
+ * app-specific ones in *other* components — build their own wire protocols on
+ * this without depending on private protocol types, keeping the dependency
+ * arrow pointing at `adb`.
  *
  * write() is non-blocking on any thread: it enqueues to an internal writer task
  * that owns the blocking private-core primitive (one A_WRTE per A_OKAY), the

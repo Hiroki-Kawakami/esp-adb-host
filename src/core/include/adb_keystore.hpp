@@ -6,9 +6,9 @@
  * ESP-IDF nvs C API on both targets — flash on device, JSON in the simulator),
  * per the project's NVS rule.
  *
- * We deliberately DO NOT read the host PC's ~/.android/adbkey; the Tab5 has its
- * own identity, generated once and stored in NVS. The device will prompt the
- * user to authorize this identity on first connect.
+ * We deliberately DO NOT read the host PC's ~/.android/adbkey; the embedded
+ * host has its own identity, generated once and stored in NVS. The device will
+ * prompt the user to authorize this identity on first connect.
  */
 
 #pragma once

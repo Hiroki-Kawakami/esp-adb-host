@@ -124,7 +124,7 @@ bool UsbHostTransport::open() {
     // toward RX: rx=512 lines (2 KiB, 4×512-byte packets) so the DWC2 RX FIFO can
     // absorb DMA-drain latency spikes under sustained high-rate IN without
     // overflowing, and nptx=192 lines (OUT MPS limit ~768, ample for the 512-byte
-    // bulk OUT — Tab5→phone is light: OKAY acks + control). The periodic TX FIFO
+    // bulk OUT — host→phone is light: OKAY acks + control). The periodic TX FIFO
     // is unused. (If usb_host_install fails here it's a FIFO-budget overflow — the
     // P4 DWC2 DFIFO is finite; dial rx back. This bias is the fix for the
     // high-throughput bulk-IN corruption — undersized RX, not transfer size: the

@@ -100,13 +100,13 @@ public:
     void list(const std::string& path,
               std::function<void(Error, std::vector<DirEntry>)> cb);
 
-    // Tab5 -> Android: stream `source` to `remote_path`, creating/truncating it
+    // Host -> Android: stream `source` to `remote_path`, creating/truncating it
     // with permission bits `perm` (e.g. 0644) and mtime `mtime` (epoch seconds).
     // Non-blocking; the source is pumped on the worker thread. Completion once.
     void push(const std::string& remote_path, uint32_t perm, uint32_t mtime,
               SyncSource source, std::function<void(Error)> cb);
 
-    // Android -> Tab5: stream `remote_path`'s content into `sink` on the worker
+    // Android -> host: stream `remote_path`'s content into `sink` on the worker
     // thread (so the sink may block on slow storage). Completion fires once: Ok
     // after DONE, Rejected on FAIL, Cancelled if the sink aborted — the session
     // is closed in that case (RECV has no mid-stream cancel on the wire), so

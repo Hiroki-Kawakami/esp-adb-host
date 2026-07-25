@@ -247,7 +247,7 @@ bool RsaKey::android_public_key(std::string& out, const char* comment) const {
 }
 
 bool RsaKey::self_signed_cert_der(std::vector<uint8_t>& out) const {
-    constexpr char kName[] = "CN=Tab5 ADB,O=Tab5 ADB,C=US";
+    constexpr char kName[] = "CN=esp-adb-host";
     mbedtls_x509write_cert crt;
     mbedtls_x509write_crt_init(&crt);
 

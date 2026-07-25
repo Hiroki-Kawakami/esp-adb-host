@@ -95,7 +95,8 @@ public:
     std::shared_ptr<Sync> open_sync(std::weak_ptr<SyncListener> listener);
 
     // Generic, service-agnostic stream: A_OPENs `service` (e.g.
-    // "localabstract:tab5adb-agent") and returns a raw bidirectional byte stream.
+    // "localabstract:example-service") and returns a raw bidirectional byte
+    // stream.
     // This is the building block app-specific protocols in other components layer
     // on without depending on private protocol-engine types. Returns a shared_ptr
     // immediately (before the device's A_OKAY); StreamListener delivers data/close
