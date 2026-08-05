@@ -48,9 +48,10 @@ public:
     // The Android public-key blob: base64 of the 524-byte RSAPublicKey struct,
     // followed by " <comment>" — the payload for an A_AUTH/ADB_AUTH_RSAPUBLICKEY
     // packet. The comment is what the device shows in its "Allow USB debugging?"
-    // fingerprint dialog.
+    // fingerprint dialog. nullptr uses the process-wide value configured by
+    // set_public_key_comment().
     bool android_public_key(std::string& out,
-                            const char* comment = "esp-adb-host") const;
+                            const char* comment = nullptr) const;
 
 #if ADB_HAS_TCP_TRANSPORT
     // Self-signed X.509 certificate (DER) wrapping this key, for ADB STARTTLS

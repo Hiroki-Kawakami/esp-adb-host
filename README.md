@@ -38,6 +38,23 @@ list. In particular, a USB-only firmware does not compile the socket, TLS,
 pairing, or SPAKE2 sources, while a TCP-only firmware does not compile the USB
 host transport or resolve the managed USB component.
 
+## Host identity name
+
+The component persists one RSA host identity and uses it for USB, classic TCP,
+and Wireless debugging pairing. Its Android-format public key ends with the
+comment `esp-adb-host` by default. An application can set the host name shown by
+Android once during startup, before connecting or pairing:
+
+```cpp
+adb::set_public_key_comment("my-adb-host");
+```
+
+The configured comment is process-wide so every transport and pairing flow uses
+the same name. It changes only the public-key comment, not the persisted RSA key
+or the TLS certificate subject. A device that has already authorized the key
+will not receive the new comment until that authorization is revoked and the
+public key is sent again.
+
 ## Docs layout
 
 This README is the **front door**: the overview and the cross-cutting rules

@@ -4,6 +4,7 @@
  */
 
 #include "adb_crypto.hpp"
+#include "adb_auth.hpp"
 
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
@@ -194,8 +195,12 @@ int main() {
     CHECK(key->sign_token(token, sizeof(token), signature), "sign_token");
     CHECK(signature.size() == 256, "signature is 256 bytes");
 
+    adb::set_public_key_comment("test@host");
     std::string pubkey;
-    CHECK(key->android_public_key(pubkey, "test@host"), "android_public_key");
+    CHECK(key->android_public_key(pubkey), "android_public_key");
+    CHECK(pubkey.size() >= 10 &&
+              pubkey.compare(pubkey.size() - 10, 10, " test@host") == 0,
+          "configured public key comment");
 
     psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
     psa_set_key_type(&attributes, PSA_KEY_TYPE_RSA_KEY_PAIR);

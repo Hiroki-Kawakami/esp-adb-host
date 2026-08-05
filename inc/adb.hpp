@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "adb_auth.hpp"
 #include "adb_config.hpp"
 #include "adb_client.hpp"
 #include "adb_connection_state.hpp"

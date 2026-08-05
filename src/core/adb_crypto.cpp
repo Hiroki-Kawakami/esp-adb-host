@@ -5,6 +5,8 @@
 
 #include "adb_crypto.hpp"
 
+#include "adb_auth.hpp"
+
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
 #include <mbedtls/pk.h>
@@ -13,6 +15,7 @@
 #endif
 
 #include <cstring>
+#include <utility>
 
 namespace adb {
 
@@ -22,6 +25,7 @@ namespace {
 constexpr size_t kModulusBytes = 2048 / 8;                       // 256
 constexpr size_t kModulusWords = kModulusBytes / 4;             // 64
 constexpr size_t kPubkeyEncodedSize = 3 * 4 + 2 * kModulusBytes;  // 524
+std::string g_public_key_comment = "esp-adb-host";
 
 bool read_der_length(const uint8_t*& cursor, const uint8_t* end, size_t& length) {
     if (cursor == end) return false;
@@ -142,6 +146,10 @@ bool android_pubkey_encode(mbedtls_svc_key_id_t key,
 
 }  // namespace
 
+void set_public_key_comment(std::string comment) {
+    g_public_key_comment = std::move(comment);
+}
+
 struct RsaKey::Impl {
     mbedtls_pk_context pk;
     mbedtls_svc_key_id_t key = MBEDTLS_SVC_KEY_ID_INIT;
@@ -244,7 +252,7 @@ bool RsaKey::android_public_key(std::string& out, const char* comment) const {
     }
     out.assign(reinterpret_cast<char*>(b64), olen);
     out.append(" ");
-    out.append(comment);
+    out.append(comment != nullptr ? comment : g_public_key_comment);
     return true;
 }
 
